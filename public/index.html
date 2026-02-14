@@ -598,6 +598,12 @@
           const todaysSteps = steps - todayStartSteps;
           const sessionDuration = Math.round((Date.now() - sessionStartTime) / 60000);
           
+          if (steps % 10 === 0) {
+            const currentAccel = document.getElementById('accelValue').textContent;
+            const currentMode = document.getElementById('modeValue').textContent;
+            saveToDatabase(steps, currentAccel, currentMode);
+          }
+
           // Save to localStorage
           saveTodaysSummary(todaysSteps, sessionDuration, steps);
           
