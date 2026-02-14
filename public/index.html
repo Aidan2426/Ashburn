@@ -531,6 +531,29 @@
       document.getElementById('todayCalories').textContent = calories;
       document.getElementById('todayDuration').textContent = duration + 'm';
     }
+
+    async function saveToDatabase(steps, acceleration, mode) {
+    try {
+      const response = await fetch('/api/save-data', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          steps: steps,
+          acceleration: parseFloat(acceleration),
+          mode: mode,
+          device_id: 'ashburn-watch-1' // You can make this unique per device
+        })
+      });
+
+      if (!response.ok) {
+        console.error('Failed to save to database');
+      }
+    } catch (error) {
+      console.error('Database save error:', error);
+    }
+  }
     
     function resetTodaysSummary() {
       saveTodaysSummary(0, 0, 0);
