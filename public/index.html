@@ -488,6 +488,7 @@
     let lastSteps = 0;
     let sessionStartTime = null;
     let sessionStartSteps = 0;
+    let todayStartSteps = 0; // NEW: Track steps at start of day
     
     // Load saved data on page load
     window.onload = function() {
@@ -504,6 +505,7 @@
           document.getElementById('todaySteps').textContent = data.steps;
           document.getElementById('todayCalories').textContent = data.calories;
           document.getElementById('todayDuration').textContent = data.duration + 'm';
+          todayStartSteps = data.absoluteSteps || 0; // Remember where we started
         } else {
           // New day, reset
           resetTodaysSummary();
@@ -511,7 +513,7 @@
       }
     }
     
-    function saveTodaysSummary(steps, duration) {
+    function saveTodaysSummary(steps, duration, absoluteSteps) {
       const today = new Date().toDateString();
       const calories = Math.round(steps * 0.04); // Rough estimate: 25 steps = 1 calorie
       
@@ -519,7 +521,8 @@
         date: today,
         steps: steps,
         calories: calories,
-        duration: duration
+        duration: duration,
+        absoluteSteps: absoluteSteps // Track actual step count from device
       };
       
       localStorage.setItem('ashburn_today', JSON.stringify(data));
@@ -530,7 +533,8 @@
     }
     
     function resetTodaysSummary() {
-      saveTodaysSummary(0, 0);
+      saveTodaysSummary(0, 0, 0);
+      todayStartSteps = 0;
     }
 
     async function connectBLE() {
@@ -562,21 +566,23 @@
           const steps = e.target.value.getUint32(0, true);
           document.getElementById('stepsValue').textContent = steps;
           
-          if (sessionStartSteps === 0) {
-            sessionStartSteps = steps;
+          // First time connecting today
+          if (todayStartSteps === 0) {
+            todayStartSteps = steps;
           }
           
-          // Update today's summary
-          const sessionSteps = steps - sessionStartSteps;
+          // Calculate today's actual steps (steps since start of day)
+          const todaysSteps = steps - todayStartSteps;
           const sessionDuration = Math.round((Date.now() - sessionStartTime) / 60000);
           
-          const today = JSON.parse(localStorage.getItem('ashburn_today') || '{"steps":0}');
-          saveTodaysSummary(today.steps + sessionSteps, sessionDuration);
+          // Save to localStorage
+          saveTodaysSummary(todaysSteps, sessionDuration, steps);
           
-          if (steps > lastSteps) {
-            addActivity('Step milestone', `${steps} steps`, '👟');
-            lastSteps = steps;
+          // Only log every 10 steps to reduce spam
+          if (steps > lastSteps && steps % 10 === 0) {
+            addActivity('Step milestone', `${steps} total steps`, '👟');
           }
+          lastSteps = steps;
         });
         
         await accelChar.startNotifications();
@@ -621,7 +627,6 @@
       updateStatus('Disconnected from watch', false);
       addActivity('Device disconnected', 'Connection lost', '⚠️');
       sessionStartTime = null;
-      sessionStartSteps = 0;
     }
 
     function updateStatus(message, connected) {
@@ -643,7 +648,8 @@
       
       activityStream.insertBefore(activityItem, activityStream.firstChild);
       
-      while (activityStream.children.length > 50) {
+      // Keep only last 20 items (reduced from 50)
+      while (activityStream.children.length > 20) {
         activityStream.removeChild(activityStream.lastChild);
       }
     }
