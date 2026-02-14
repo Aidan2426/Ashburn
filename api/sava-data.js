@@ -13,17 +13,17 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { steps, acceleration, mode, device_id } = req.body;
+    // Just log the request body
+    console.log('Received request body:', req.body);
 
-    await pool.query(
-      `INSERT INTO fitness_data (steps, acceleration, mode, device_id)
-       VALUES ($1, $2, $3, $4)`,
-      [steps, acceleration, mode, device_id]
-    );
+    // Test query: just select current time from Neon
+    const result = await pool.query('SELECT NOW() AS now');
+    console.log('Neon connection test result:', result.rows[0]);
 
-    res.status(200).json({ success: true });
+    // Respond with success + current time from Neon
+    res.status(200).json({ success: true, time: result.rows[0].now });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Database error' });
+    console.error('Database connection test failed:', error);
+    res.status(500).json({ error: 'Database connection failed', details: error.message });
   }
 }
