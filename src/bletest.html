@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>AshburnWatch BLE Test</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+    }
+    button:hover { background: #0056b3; }
+    #status {
+      margin-top: 20px;
+      padding: 15px;
+      background: #f5f5f5;
+      border-radius: 5px;
+      min-height: 100px;
+    }
+    .data-row {
+      padding: 5px;
+      margin: 5px 0;
+      background: white;
+      border-left: 3px solid #28a745;
+    }
+  </style>
+</head>
+<body>
+  <h1>🏃 AshburnWatch BLE Test</h1>
+  
+  <button onclick="connectBLE()">Connect to Watch</button>
+  <button onclick="disconnect()" style="background: #dc3545;">Disconnect</button>
+  
+  <div id="status">Click "Connect to Watch" to start...</div>
+
+  <script>
+    let device;
+    let stepsChar, accelChar, modeChar;
+
+    async function connectBLE() {
+      try {
+        updateStatus('🔍 Scanning for AshburnWatch...');
+        
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: 'AshburnWatch' }],
+          optionalServices: ['180d']
+        });
+
+        updateStatus('🔗 Connecting...');
+        const server = await device.gatt.connect();
+        
+        updateStatus('✅ Connected! Discovering services...');
+        const service = await server.getPrimaryService('180d');
+        
+        // Get characteristics
+        stepsChar = await service.getCharacteristic('2a37');
+        accelChar = await service.getCharacteristic('2a38');
+        modeChar = await service.getCharacteristic('2a39');
+        
+        updateStatus('📡 Subscribing to notifications...');
+        
+        // Subscribe to steps
+        stepsChar.addEventListener('characteristicvaluechanged', (e) => {
+          const steps = e.target.value.getUint32(0, true);
+          displayData('Steps', steps);
+        });
+        await stepsChar.startNotifications();
+        
+        // Subscribe to acceleration
+        accelChar.addEventListener('characteristicvaluechanged', (e) => {
+          const accel = e.target.value.getFloat32(0, true).toFixed(3);
+          displayData('Accel X', accel);
+        });
+        await accelChar.startNotifications();
+        
+        // Subscribe to mode
+        modeChar.addEventListener('characteristicvaluechanged', (e) => {
+          const mode = new TextDecoder().decode(e.target.value);
+          displayData('Mode', mode);
+        });
+        await modeChar.startNotifications();
+        
+        updateStatus('✅ Receiving data from AshburnWatch!');
+        
+        device.addEventListener('gattserverdisconnected', () => {
+          updateStatus('❌ Disconnected from watch');
+        });
+        
+      } catch (error) {
+        updateStatus('❌ Error: ' + error.message);
+      }
+    }
+
+    function disconnect() {
+      if (device && device.gatt.connected) {
+        device.gatt.disconnect();
+        updateStatus('Disconnected');
+      }
+    }
+
+    function updateStatus(message) {
+      document.getElementById('status').innerHTML = 
+        `<strong>${new Date().toLocaleTimeString()}</strong>: ${message}`;
+    }
+
+    function displayData(label, value) {
+      const statusDiv = document.getElementById('status');
+      const dataRow = `
+        <div class="data-row">
+          <strong>${label}:</strong> ${value}
+          <span style="float: right; color: #666;">
+            ${new Date().toLocaleTimeString()}
+          </span>
+        </div>
+      `;
+      
+      // Keep last 10 updates
+      const lines = statusDiv.innerHTML.split('</div>');
+      if (lines.length > 10) {
+        statusDiv.innerHTML = lines.slice(-10).join('</div>');
+      }
+      
+      statusDiv.innerHTML += dataRow;
+    }
+  </script>
+</body>
+</html>

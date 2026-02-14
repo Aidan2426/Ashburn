@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AshburnWatch - Fitness Tracker</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      animation: fadeIn 0.6s ease-in;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Header */
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 40px;
+    }
+    
+    .header h1 {
+      font-size: 3rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      text-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      letter-spacing: -1px;
+    }
+    
+    .header .tagline {
+      font-size: 1.2rem;
+      opacity: 0.9;
+      font-weight: 300;
+    }
+    
+    /* Connection Status Banner */
+    .status-banner {
+      background: white;
+      border-radius: 16px;
+      padding: 20px 30px;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    
+    .status-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    
+    .status-indicator {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+      animation: pulse 2s infinite;
+    }
+    
+    .status-indicator.disconnected {
+      background: #ef4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.2);
+      animation: none;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .status-text {
+      font-weight: 600;
+      color: #1f2937;
+    }
+    
+    .btn {
+      padding: 12px 28px;
+      font-size: 15px;
+      font-weight: 600;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.3s;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    .btn-connect {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    
+    .btn-connect:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-disconnect {
+      background: #ef4444;
+      color: white;
+    }
+    
+    .btn-disconnect:hover {
+      background: #dc2626;
+      transform: translateY(-2px);
+    }
+    
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+    
+    /* Main Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 25px;
+      margin-bottom: 30px;
+    }
+    
+    .stat-card {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+    }
+    
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 15px 50px rgba(0,0,0,0.15);
+    }
+    
+    .stat-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 20px;
+      background: linear-gradient(135deg, #667eea15, #764ba215);
+    }
+    
+    .stat-label {
+      font-size: 14px;
+      color: #6b7280;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    
+    .stat-value {
+      font-size: 48px;
+      font-weight: 800;
+      color: #1f2937;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    
+    .stat-subtext {
+      font-size: 13px;
+      color: #9ca3af;
+    }
+    
+    /* Activity Feed */
+    .activity-card {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+    
+    .activity-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+    }
+    
+    .activity-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+    
+    .clear-btn {
+      padding: 8px 16px;
+      background: #f3f4f6;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #6b7280;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .clear-btn:hover {
+      background: #e5e7eb;
+      color: #374151;
+    }
+    
+    .activity-stream {
+      max-height: 400px;
+      overflow-y: auto;
+      padding-right: 10px;
+    }
+    
+    .activity-stream::-webkit-scrollbar {
+      width: 6px;
+    }
+    
+    .activity-stream::-webkit-scrollbar-track {
+      background: #f3f4f6;
+      border-radius: 3px;
+    }
+    
+    .activity-stream::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 3px;
+    }
+    
+    .activity-stream::-webkit-scrollbar-thumb:hover {
+      background: #9ca3af;
+    }
+    
+    .activity-item {
+      padding: 16px;
+      background: #f9fafb;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      border-left: 3px solid #667eea;
+      animation: slideIn 0.3s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    
+    .activity-time {
+      font-size: 11px;
+      color: #9ca3af;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+    
+    .activity-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .activity-text {
+      font-size: 15px;
+      color: #374151;
+      font-weight: 500;
+    }
+    
+    .activity-badge {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #9ca3af;
+    }
+    
+    .empty-state-icon {
+      font-size: 64px;
+      margin-bottom: 16px;
+      opacity: 0.3;
+    }
+    
+    .empty-state-text {
+      font-size: 16px;
+      font-weight: 500;
+    }
+    
+    /* Progress Ring */
+    .progress-ring {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto 20px;
+    }
+    
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.5s;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      .header h1 {
+        font-size: 2rem;
+      }
+      
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .stat-value {
+        font-size: 36px;
+      }
+      
+      .status-banner {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <h1>🏃 AshburnWatch</h1>
+      <p class="tagline">Your Personal Fitness Companion</p>
+    </div>
+    
+    <!-- Connection Status -->
+    <div class="status-banner">
+      <div class="status-info">
+        <div class="status-indicator" id="statusIndicator"></div>
+        <div>
+          <div class="status-text" id="statusText">Not Connected</div>
+        </div>
+      </div>
+      <div>
+        <button class="btn btn-connect" id="connectBtn" onclick="connectBLE()">
+          📡 Connect Watch
+        </button>
+        <button class="btn btn-disconnect" id="disconnectBtn" onclick="disconnect()" disabled>
+          ⏸️ Disconnect
+        </button>
+      </div>
+    </div>
+    
+    <!-- Main Stats -->
+    <div class="stats-grid">
+      <!-- Steps Card -->
+      <div class="stat-card">
+        <div class="stat-icon">👟</div>
+        <div class="stat-label">Total Steps</div>
+        <div class="stat-value" id="stepsValue">0</div>
+        <div class="stat-subtext">Keep moving!</div>
+      </div>
+      
+      <!-- Mode Card -->
+      <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-label">Activity Mode</div>
+        <div class="stat-value" id="modeValue" style="font-size: 32px; text-transform: capitalize;">-</div>
+        <div class="stat-subtext">Current activity</div>
+      </div>
+      
+      <!-- Acceleration Card -->
+      <div class="stat-card">
+        <div class="stat-icon">⚡</div>
+        <div class="stat-label">Acceleration</div>
+        <div class="stat-value" id="accelValue" style="font-size: 36px;">0.00</div>
+        <div class="stat-subtext">G-force</div>
+      </div>
+    </div>
+    
+    <!-- Activity Feed -->
+    <div class="activity-card">
+      <div class="activity-header">
+        <h3 class="activity-title">📊 Live Activity Feed</h3>
+        <button class="clear-btn" onclick="clearFeed()">Clear</button>
+      </div>
+      <div class="activity-stream" id="activityStream">
+        <div class="empty-state">
+          <div class="empty-state-icon">🔌</div>
+          <div class="empty-state-text">Connect your watch to see live data</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let device;
+    let stepsChar, accelChar, modeChar;
+    let isConnected = false;
+    let lastSteps = 0;
+    
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const statusText = document.getElementById('statusText');
+    const statusIndicator = document.getElementById('statusIndicator');
+    const activityStream = document.getElementById('activityStream');
+
+    async function connectBLE() {
+      try {
+        updateStatus('Scanning for AshburnWatch...', false);
+        
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: 'AshburnWatch' }],
+          optionalServices: ['0000180d-0000-1000-8000-00805f9b34fb']
+        });
+
+        updateStatus('Connecting to ' + device.name + '...', false);
+        
+        const server = await device.gatt.connect();
+        
+        updateStatus('Getting fitness data...', false);
+        
+        const service = await server.getPrimaryService('0000180d-0000-1000-8000-00805f9b34fb');
+        
+        stepsChar = await service.getCharacteristic('00002a37-0000-1000-8000-00805f9b34fb');
+        accelChar = await service.getCharacteristic('00002a38-0000-1000-8000-00805f9b34fb');
+        modeChar = await service.getCharacteristic('00002a39-0000-1000-8000-00805f9b34fb');
+        
+        await stepsChar.startNotifications();
+        stepsChar.addEventListener('characteristicvaluechanged', (e) => {
+          const steps = e.target.value.getUint32(0, true);
+          document.getElementById('stepsValue').textContent = steps;
+          
+          if (steps > lastSteps) {
+            addActivity('Step milestone', `${steps} steps`, '👟');
+            lastSteps = steps;
+          }
+        });
+        
+        await accelChar.startNotifications();
+        accelChar.addEventListener('characteristicvaluechanged', (e) => {
+          const accel = e.target.value.getFloat32(0, true).toFixed(2);
+          document.getElementById('accelValue').textContent = accel;
+        });
+        
+        await modeChar.startNotifications();
+        modeChar.addEventListener('characteristicvaluechanged', (e) => {
+          const mode = new TextDecoder().decode(e.target.value).trim();
+          document.getElementById('modeValue').textContent = mode;
+          addActivity('Mode changed', mode, '🎯');
+        });
+        
+        isConnected = true;
+        connectBtn.disabled = true;
+        disconnectBtn.disabled = false;
+        
+        updateStatus('Connected to AshburnWatch', true);
+        activityStream.innerHTML = '';
+        addActivity('Device connected', 'Receiving live data', '✅');
+        
+        device.addEventListener('gattserverdisconnected', onDisconnected);
+        
+      } catch (error) {
+        updateStatus('Connection failed: ' + error.message, false);
+        console.error('Connection error:', error);
+      }
+    }
+
+    function disconnect() {
+      if (device && device.gatt.connected) {
+        device.gatt.disconnect();
+      }
+    }
+    
+    function onDisconnected() {
+      isConnected = false;
+      connectBtn.disabled = false;
+      disconnectBtn.disabled = true;
+      updateStatus('Disconnected from watch', false);
+      addActivity('Device disconnected', 'Connection lost', '⚠️');
+    }
+
+    function updateStatus(message, connected) {
+      statusText.textContent = message;
+      statusIndicator.className = 'status-indicator' + (connected ? '' : ' disconnected');
+    }
+
+    function addActivity(label, value, icon) {
+      const timestamp = new Date().toLocaleTimeString();
+      const activityItem = document.createElement('div');
+      activityItem.className = 'activity-item';
+      activityItem.innerHTML = `
+        <div class="activity-time">${timestamp}</div>
+        <div class="activity-content">
+          <div class="activity-text">${icon} ${label}</div>
+          <div class="activity-badge">${value}</div>
+        </div>
+      `;
+      
+      activityStream.insertBefore(activityItem, activityStream.firstChild);
+      
+      while (activityStream.children.length > 50) {
+        activityStream.removeChild(activityStream.lastChild);
+      }
+    }
+    
+    function clearFeed() {
+      activityStream.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">📊</div>
+          <div class="empty-state-text">Activity feed cleared</div>
+        </div>
+      `;
+    }
+    
+    if (!navigator.bluetooth) {
+      updateStatus('Web Bluetooth not supported. Use Chrome or Edge.', false);
+      connectBtn.disabled = true;
+    }
+  </script>
+</body>
+</html>

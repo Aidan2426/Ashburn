@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BLE Test</title>
+  <style>
+    body { font-family: Arial; padding: 20px; }
+    button { padding: 10px 20px; font-size: 16px; }
+    #log { margin-top: 20px; padding: 10px; background: #f0f0f0; }
+  </style>
+</head>
+<body>
+  <h1>AshburnWatch BLE Test</h1>
+  <button onclick="connect()">Connect</button>
+  <div id="log">Click Connect...</div>
+
+  <script>
+    async function connect() {
+      const log = document.getElementById('log');
+      try {
+        log.innerHTML = 'Requesting device...<br>';
+        
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ name: 'AshburnWatch' }],
+          optionalServices: ['0000180d-0000-1000-8000-00805f9b34fb']
+        });
+        
+        log.innerHTML += 'Found: ' + device.name + '<br>';
+        log.innerHTML += 'Connecting...<br>';
+        
+        const server = await device.gatt.connect();
+        log.innerHTML += 'Connected!<br>';
+        
+        const service = await server.getPrimaryService('0000180d-0000-1000-8000-00805f9b34fb');
+        log.innerHTML += 'Got service<br>';
+        
+        const stepsChar = await service.getCharacteristic('00002a37-0000-1000-8000-00805f9b34fb');
+        log.innerHTML += 'Got steps characteristic<br>';
+        
+        await stepsChar.startNotifications();
+        stepsChar.addEventListener('characteristicvaluechanged', (e) => {
+          const steps = e.target.value.getUint32(0, true);
+          log.innerHTML += 'Steps: ' + steps + '<br>';
+        });
+        
+        log.innerHTML += '✅ SUCCESS! Receiving data...<br>';
+        
+      } catch(error) {
+        log.innerHTML += '❌ ERROR: ' + error.message + '<br>';
+        console.error(error);
+      }
+    }
+  </script>
+</body>
+</html>
